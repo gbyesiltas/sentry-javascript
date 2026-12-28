@@ -71,10 +71,10 @@ function instrumentGoogleGenai(options: GoogleGenAIOptions): void {
           if ('error' in data) {
             const params = resolveChatParams(
               operation,
-              data.arguments?.[0] as Record<string, unknown> | undefined,
+              data.arguments[0] as Record<string, unknown> | undefined,
               data.self,
             );
-            markCancelledIfAborted(span, getCallAbortSignal(operation, params, data.arguments?.[1]));
+            markCancelledIfAborted(span, getCallAbortSignal(operation, params, data.arguments[1]));
           }
           // Embeddings responses carry no content attributes.
           if (operation !== 'embeddings') {
@@ -127,7 +127,7 @@ function createGenAiSpan(
     }
   }
 
-  const args = data.arguments ?? [];
+  const args = data.arguments;
   // `chat.sendMessage()` carries no config of its own unless the caller passes one, so recover the
   // one `chats.create()` left on the chat instance that the transform stashed in `data.self`.
   const request = args[0] as Record<string, unknown> | undefined;
@@ -184,7 +184,7 @@ function wrapStreamResult(span: Span, data: GoogleGenAIChannelContext, operation
     return false;
   }
 
-  const params = resolveChatParams(operation, data.arguments?.[0] as Record<string, unknown> | undefined, data.self);
+  const params = resolveChatParams(operation, data.arguments[0] as Record<string, unknown> | undefined, data.self);
   const instrument = operation === 'interactions' ? instrumentInteractionStream : instrumentStream;
   const original = result[Symbol.asyncIterator];
   result[Symbol.asyncIterator] = function (this: AsyncIterableStream) {
@@ -195,7 +195,7 @@ function wrapStreamResult(span: Span, data: GoogleGenAIChannelContext, operation
       source as AsyncIterable<never>,
       span,
       !!data._sentryRecordOutputs,
-      getCallAbortSignal(operation, params, data.arguments?.[1]),
+      getCallAbortSignal(operation, params, data.arguments[1]),
       data._sentryOnSpanEnd,
     );
   };

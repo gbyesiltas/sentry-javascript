@@ -64,7 +64,7 @@ export function createOpenAiCompatibleIntegration<T extends OpenAiCompatibleProv
         {
           beforeSpanEnd: (span, data) => {
             if ('error' in data) {
-              markCancelledIfAborted(span, getRequestSignal(data.arguments?.[1]));
+              markCancelledIfAborted(span, getRequestSignal(data.arguments[1]));
             }
             addResponseAttributes(span, data.result, !!data._sentryRecordOutputs);
             data._sentryOnSpanEnd?.('error' in data ? { error: data.error } : { response: data.result });
@@ -112,7 +112,7 @@ function createGenAiSpan(
     return undefined;
   }
 
-  const args = data.arguments ?? [];
+  const args = data.arguments;
   const params = args[0] as Record<string, unknown> | undefined;
 
   const call: OpenAiCallInfo = { operation, request: params };
@@ -148,7 +148,7 @@ function wrapStreamResult(span: Span, data: OpenAiChannelContext): boolean {
     data.result,
     span,
     !!data._sentryRecordOutputs,
-    getRequestSignal(data.arguments?.[1]),
+    getRequestSignal(data.arguments[1]),
     data._sentryOnSpanEnd,
   );
 }

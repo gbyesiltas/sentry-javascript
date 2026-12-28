@@ -52,7 +52,7 @@ function instrumentMistral(options: MistralOptions): void {
       {
         beforeSpanEnd: (span, data) => {
           if ('error' in data) {
-            markCancelledIfAborted(span, getMistralRequestSignal(data.arguments?.[1]));
+            markCancelledIfAborted(span, getMistralRequestSignal(data.arguments[1]));
           }
           addResponseAttributes(span, data.result, !!data._sentryRecordOutputs);
           data._sentryOnSpanEnd?.('error' in data ? { error: data.error } : { response: data.result });
@@ -64,7 +64,7 @@ function instrumentMistral(options: MistralOptions): void {
             data.result,
             span,
             !!data._sentryRecordOutputs,
-            getMistralRequestSignal(data.arguments?.[1]),
+            getMistralRequestSignal(data.arguments[1]),
             data._sentryOnSpanEnd,
           ),
       },
@@ -86,7 +86,7 @@ function createGenAiSpan(
     return undefined;
   }
 
-  const args = data.arguments ?? [];
+  const args = data.arguments;
   const params = args[0] as Record<string, unknown> | undefined;
 
   const call: MistralCallInfo = { operation, request: params };

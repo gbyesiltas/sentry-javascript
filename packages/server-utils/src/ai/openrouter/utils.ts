@@ -31,8 +31,8 @@ import { OPENROUTER_ORIGIN, OPENROUTER_PROVIDER_NAME } from './constants';
  * Reads the request body from the first argument of `chat.send`. The SDK nests the body under `chatRequest`, next to
  * the request headers.
  */
-export function getChatRequest(args: unknown[] | undefined): Record<string, unknown> | undefined {
-  const request = args?.[0];
+export function getChatRequest(args: unknown[]): Record<string, unknown> | undefined {
+  const request = args[0];
   return isObjectLike(request) && isObjectLike(request.chatRequest) ? request.chatRequest : undefined;
 }
 

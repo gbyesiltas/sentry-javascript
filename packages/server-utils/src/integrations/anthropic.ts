@@ -70,7 +70,7 @@ function instrumentAnthropic(options: AnthropicAiOptions): void {
       {
         beforeSpanEnd: (span, data) => {
           if ('error' in data) {
-            markCancelledIfAborted(span, getRequestSignal(data.arguments?.[1]));
+            markCancelledIfAborted(span, getRequestSignal(data.arguments[1]));
           }
           addResponseAttributes(span, data.result as AnthropicAiResponse, !!data._sentryRecordOutputs);
           data._sentryOnSpanEnd?.('error' in data ? { error: data.error } : { response: data.result });
@@ -111,7 +111,7 @@ function instrumentAnthropic(options: AnthropicAiOptions): void {
       if (isMessageStream(stream) && stream.controller?.signal) {
         // `_start(create, params, options)`: each `create()` gets only the stream's own signal, which doesn't carry
         // the reason a caller's signal fired with.
-        threadStreams.set(stream.controller.signal, { stream, callerSignal: getRequestSignal(data.arguments?.[2]) });
+        threadStreams.set(stream.controller.signal, { stream, callerSignal: getRequestSignal(data.arguments[2]) });
       }
     });
 }
@@ -126,7 +126,7 @@ function createGenAiSpan(
   options: AnthropicAiOptions,
   stream: StreamMode,
 ): Span | undefined {
-  const args = data.arguments ?? [];
+  const args = data.arguments;
 
   if (shouldSkipAiProviderSpan(INTEGRATION_NAME)) {
     return undefined;
@@ -233,7 +233,7 @@ const threadStreams = new WeakMap<AbortSignal, { stream: ThreadStream; callerSig
  * retry a rejected call, so a failed call ends its own span and only the one that succeeds reads the stream.
  */
 function wrapThreadStreamRequest(span: Span, data: AnthropicChannelContext, end: (error?: unknown) => void): boolean {
-  const signal = (data.arguments?.[1] as { signal?: AbortSignal } | undefined)?.signal;
+  const signal = (data.arguments[1] as { signal?: AbortSignal } | undefined)?.signal;
   const threadStream = signal && threadStreams.get(signal);
   const request = data.result as { _responseProps?: () => Promise<unknown> } | undefined;
   // A finished stream sends no more requests, so a later call with its signal is the caller's own.
@@ -289,7 +289,7 @@ function wrapStreamResult(span: Span, data: AnthropicChannelContext, stream: Str
   }
 
   if (stream === 'message-stream' && isMessageStream(result)) {
-    instrumentMessageStream(result, span, recordOutputs, getRequestSignal(data.arguments?.[1]), data._sentryOnSpanEnd);
+    instrumentMessageStream(result, span, recordOutputs, getRequestSignal(data.arguments[1]), data._sentryOnSpanEnd);
     return true;
   }
 

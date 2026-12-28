@@ -66,7 +66,7 @@ export function startIORedisCommandSpan(
   data: IORedisCommandContext,
   cacheOptions: RedisCacheOptions,
 ): Span | undefined {
-  const command = data.arguments?.[0] as RedisCommand | undefined;
+  const command = data.arguments[0] as RedisCommand | undefined;
   if (!command || typeof command !== 'object') {
     return undefined;
   }

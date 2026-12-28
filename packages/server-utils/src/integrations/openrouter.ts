@@ -44,7 +44,7 @@ function instrumentOpenRouter(options: OpenRouterOptions): void {
     {
       beforeSpanEnd: (span, data) => {
         if ('error' in data) {
-          markCancelledIfAborted(span, getOpenRouterRequestSignal(data.arguments?.[1]));
+          markCancelledIfAborted(span, getOpenRouterRequestSignal(data.arguments[1]));
         }
         addResponseAttributes(span, data.result, !!data._sentryRecordOutputs);
         data._sentryOnSpanEnd?.('error' in data ? { error: data.error } : { response: data.result });
@@ -56,7 +56,7 @@ function instrumentOpenRouter(options: OpenRouterOptions): void {
           data.result,
           span,
           !!data._sentryRecordOutputs,
-          getOpenRouterRequestSignal(data.arguments?.[1]),
+          getOpenRouterRequestSignal(data.arguments[1]),
           result => data._sentryOnSpanEnd?.(result),
         ),
     },
