@@ -2,6 +2,7 @@ import type { Span } from '@sentry/core';
 import {
   captureException,
   getActiveSpan,
+  handleCallbackErrors,
   isObjectLike,
   isThenable,
   startInactiveSpan,
@@ -14,7 +15,7 @@ import { filterReportsExceptions, isExpectedError } from '../helpers';
 import type { AnyFn } from './helpers';
 import type { Observable } from '../observable';
 import { instrumentObservable } from '../observable';
-import { getMiddlewareSpanOptions, getNextProxy, isAnsweredBelow500, isTargetPatched } from './helpers';
+import { getContextType, getMiddlewareSpanOptions, getNextProxy, isAnsweredBelow500, isTargetPatched } from './helpers';
 import type { CallHandler, CatchTarget, InjectableTarget, MinimalNestJsExecutionContext } from './types';
 
 /**
@@ -243,19 +244,34 @@ export function catchAllFilterReportsExceptions(filter: unknown): boolean {
   );
 }
 
-function reportCatchAllFilterException(filter: unknown, exception: unknown): void {
+const reportedHosts = new WeakSet<object>();
+
+/**
+ * Whether a catch-all filter reported the exception of `host`. The default filters of Nest use this to not report
+ * the exception again when the filter returns nothing: Nest then gives the exception to its default filter (GraphQL,
+ * RPC).
+ */
+export function catchAllFilterReportedExceptionOf(host: unknown): boolean {
+  return isObjectLike(host) && reportedHosts.has(host);
+}
+
+function reportCatchAllFilterException(filter: unknown, exception: unknown, host: unknown): void {
   // With `super.catch()`, a filter that extends `BaseExceptionFilter` gives the exception to Nest. The HTTP hook
-  // then skips this filter, so the 4xx check of that hook must also apply here.
+  // then skips this filter, so the 4xx check of that hook must also apply here. Nest answers with the status of the
+  // exception only in an HTTP context.
   if (
     !isObjectLike(filter) ||
     !isCatchAllFilter(filter) ||
     filterReportsExceptions(filter) ||
     isExpectedError(exception) ||
-    isAnsweredBelow500(filter, exception)
+    (getContextType(host) === 'http' && isAnsweredBelow500(filter, exception))
   ) {
     return;
   }
   captureException(exception, { mechanism: { handled: false, type: EXCEPTION_FILTER_MECHANISM_TYPE } });
+  if (isObjectLike(host)) {
+    reportedHosts.add(host);
+  }
 }
 
 /**
@@ -282,10 +298,14 @@ export function patchCatchTarget(target: CatchTarget): void {
       if (!host) {
         return originalCatch.apply(thisArg, args);
       }
-      const run = (): unknown => {
-        reportCatchAllFilterException(thisArg, exception);
-        return originalCatch.apply(thisArg, args);
-      };
+      // Reports after the filter, so that the event of a `Sentry.captureException()` call in the filter is the one
+      // that is sent.
+      const run = (): unknown =>
+        handleCallbackErrors(
+          () => originalCatch.apply(thisArg, args),
+          () => {},
+          () => reportCatchAllFilterException(thisArg, exception, host),
+        );
       // A falsy exception gets no span, but Nest still gives it to the filter.
       return exception ? startSpan(getMiddlewareSpanOptions(target, undefined, 'exception_filter'), run) : run();
     },

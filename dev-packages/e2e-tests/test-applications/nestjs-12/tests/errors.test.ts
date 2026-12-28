@@ -176,6 +176,20 @@ test('Sends exception to Sentry if a catch-all filter handles it', async ({ base
   expect(errorEvent.transaction).toBe('GET /example-exception-catch-all-filter');
 });
 
+test('Sends the event that a catch-all filter captures itself', async ({ baseURL }) => {
+  const errorEventPromise = waitForError(APP_NAME, event => {
+    return !event.type && event.exception?.values?.[0]?.value === 'This is an exception captured by a catch-all filter';
+  });
+
+  const response = await fetch(`${baseURL}/example-exception-capturing-filter`);
+  const { eventId } = await response.json();
+
+  const errorEvent = await errorEventPromise;
+
+  expect(errorEvent.event_id).toBe(eventId);
+  expect(errorEvent.tags?.feature).toBe('checkout');
+});
+
 test('Local exception filter registered in main module is applied and exception is not sent to Sentry', async ({
   baseURL,
 }) => {

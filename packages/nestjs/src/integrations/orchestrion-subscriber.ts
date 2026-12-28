@@ -1,5 +1,5 @@
 import * as diagnosticsChannel from 'node:diagnostics_channel';
-import { addNonEnumerableProperty, captureException, debug, isObjectLike, startInactiveSpan } from '@sentry/core';
+import { addNonEnumerableProperty, captureException, debug, startInactiveSpan } from '@sentry/core';
 import type { Mechanism } from '@sentry/core';
 import type { OrchestrionChannelContext } from '@sentry/server-utils';
 import { bindTracingChannelToSpan } from '@sentry/server-utils';
@@ -8,9 +8,14 @@ import { DEBUG_BUILD } from '../debug-build';
 import { filterReportsExceptions, isExpectedError, registerIntrinsicException } from '../helpers';
 import { registerCronMonitor } from './cron-monitoring';
 import type { AnyFn } from './helpers';
-import { isAnsweredBelow500, isWrapped, markWrapped, setNestScheduleVersion } from './helpers';
+import { getContextType, isAnsweredBelow500, isWrapped, markWrapped, setNestScheduleVersion } from './helpers';
 import type { CatchTarget, InjectableTarget, MinimalNestJsExecutionContext } from './types';
-import { catchAllFilterReportsExceptions, patchCatchTarget, patchInjectableTarget } from './wrap-components';
+import {
+  catchAllFilterReportedExceptionOf,
+  catchAllFilterReportsExceptions,
+  patchCatchTarget,
+  patchInjectableTarget,
+} from './wrap-components';
 import {
   extractQueueName,
   MECHANISM_INTERVAL,
@@ -124,8 +129,7 @@ type DefaultFilterMechanism = Pick<Mechanism, 'type' | 'data'>;
 
 /** The mechanism for an exception in a context that is not HTTP, RPC or WebSocket (`ExternalExceptionFilter`). */
 function getExternalContextMechanism(args: unknown[]): DefaultFilterMechanism {
-  const host = args[1];
-  const contextType = isObjectLike(host) && typeof host.getType === 'function' ? host.getType() : undefined;
+  const contextType = getContextType(args[1]);
   if (contextType === 'graphql') {
     return { type: 'auto.graphql.nestjs.default_filter' };
   }
@@ -160,6 +164,7 @@ function subscribeDefaultFilterChannel(
           isExpectedError(exception) ||
           filterReportsExceptions(data.self) ||
           catchAllFilterReportsExceptions(data.self) ||
+          data.arguments.some(catchAllFilterReportedExceptionOf) ||
           shouldIgnore(data.self, exception)
         ) {
           return;

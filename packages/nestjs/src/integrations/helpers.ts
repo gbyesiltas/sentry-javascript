@@ -153,6 +153,11 @@ export function isTargetPatched(target: object, flag: 'sentryPatchedInjectable' 
   return false;
 }
 
+/** The context type of an `ArgumentsHost`, such as `http`, `rpc`, `ws` or `graphql`. */
+export function getContextType(host: unknown): unknown {
+  return isObjectLike(host) && typeof host.getType === 'function' ? host.getType() : undefined;
+}
+
 /**
  * Whether Nest answers `exception` with the status of the exception, and that status is below 500.
  *
