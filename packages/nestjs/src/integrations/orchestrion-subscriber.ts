@@ -172,10 +172,6 @@ export function subscribeToNestChannels(): void {
 
   const seenInterceptorContexts = new WeakSet<MinimalNestJsExecutionContext>();
 
-  // @Injectable (middleware/guard/pipe/interceptor) and @Catch
-  // (exception filter): both decorators share the
-  // `(target) => {...}` inner-arrow shape.
-
   // App-creation span: `bindTracingChannelToSpan` opens the span on
   // `start`, makes it the active context for the bootstrap, and ends it
   // on `asyncEnd` (or `end` if `create` throws synchronously).
@@ -270,6 +266,9 @@ export function subscribeToNestChannels(): void {
 
   subscribeDefaultFilterChannel(CHANNELS.NESTJS_RPC_EXCEPTION, 'auto.rpc.nestjs.default_filter');
 
+  // @Injectable (middleware/guard/pipe/interceptor) and @Catch
+  // (exception filter): both decorators share the
+  // `(target) => {...}` inner-arrow shape.
   subscribeDecoratorChannel<InjectableTarget>(CHANNELS.NESTJS_INJECTABLE, target =>
     patchInjectableTarget(target, seenInterceptorContexts),
   );
