@@ -6,12 +6,15 @@
 
 ### Important Changes
 
-- **feat(nestjs): Capture unhandled errors automatically ([#27723](https://github.com/getsentry/sentry-javascript/pull/27723), [#27793](https://github.com/getsentry/sentry-javascript/pull/27793))**
+- **feat(nestjs): Capture unhandled errors automatically ([#27723](https://github.com/getsentry/sentry-javascript/pull/27723), [#27793](https://github.com/getsentry/sentry-javascript/pull/27793), [#27932](https://github.com/getsentry/sentry-javascript/pull/27932))**
 
   `@sentry/nestjs` now reports unhandled errors in HTTP, GraphQL, WebSocket and microservice (RPC) handlers without `SentryGlobalFilter`.
   `HttpException`, `WsException`, `RpcException`, `IntrinsicException` and errors that Nest answers with a 4xx status are not reported.
 
-  You can remove `SentryGlobalFilter` from your app. In an ESM app, keep it if you cannot load `instrument.js` with `node --import`.
+  The SDK now also reports the errors that reach an exception filter with an empty `@Catch()`, so you can remove `@SentryExceptionCaptured()` from these filters.
+  It does not report the errors that a filter with exception types handles, such as `@Catch(PaymentError)`.
+
+  You can remove `SentryGlobalFilter` from your app. In an ESM app, keep `SentryGlobalFilter` and `@SentryExceptionCaptured()` if you cannot load `instrument.js` with `node --import`.
 
 - **feat(astro): Deprecate `trackClientIp` ([#27786](https://github.com/getsentry/sentry-javascript/pull/27786))**
 
