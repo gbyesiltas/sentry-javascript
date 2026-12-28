@@ -20,6 +20,21 @@
 
   A server name that you set with the `serverName` option or the `SENTRY_NAME` environment variable is always sent. `includeServerName` is deprecated and will be removed in v12. It now behaves like `dataCollection.hostName`, so `includeServerName: false` no longer drops a server name that you set. In `@sentry/deno`, `includeServerName: false` now also stops the SDK from sending the host name. Before, Deno ignored this option and always sent `Deno.hostname()`.
 
+- **feat(cloudflare): Support Nitro 3 in `sentryCloudflareVitePlugin` ([#27934](https://github.com/getsentry/sentry-javascript/pull/27934))**
+
+  `sentryCloudflareVitePlugin` from `@sentry/cloudflare/vite` now sets up errors and tracing in Nitro 3 apps that are built with `nitro/vite` and the `cloudflare_module` preset. Export your options from `instrument.server.ts`:
+
+  ```ts
+  // vite.config.ts
+  import { sentryCloudflareVitePlugin } from '@sentry/cloudflare/vite';
+  import { nitro } from 'nitro/vite';
+  import { defineConfig } from 'vite';
+
+  export default defineConfig({
+    plugins: [nitro({ preset: 'cloudflare_module' }), sentryCloudflareVitePlugin()],
+  });
+  ```
+
 - "You miss 100 percent of the chances you don't take. — Wayne Gretzky" — Michael Scott
 
 Work in this release was contributed by @Mathe-S, @hanneslipusch, and @okxint. Thank you for your contributions!
