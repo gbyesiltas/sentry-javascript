@@ -27,6 +27,14 @@ Work in this release was contributed by @Mathe-S and @hanneslipusch. Thank you f
 
   With `ai` v4 to v6, `experimental_telemetry: { isEnabled: true }` no longer records prompts and replies when `dataCollection.genAI` is off. To record them for a single call, set `recordInputs: true` and `recordOutputs: true` on that call.
 
+- **feat(nitro): Trace the default cache driver ([#27892](https://github.com/getsentry/sentry-javascript/pull/27892))**
+
+  With Nitro 3, `@sentry/nitro` and the Nitro support in `@sentry/node` now create cache spans for cached functions, handlers and route rules when you use the default `memory` cache driver or `fs`. Before, this only worked with `kv`.
+
+  If you filter on `db.operation.name`, note that these spans have `get` and `set`, while spans from `kv` have `getItem` and `setItem`. To match both, filter on the span op instead, for example `cache.get` or `cache.put`.
+
+  In `@sentry/nuxt`, which already had these spans, `cache.hit` is now also `true` for a cached `null`, for entries that never expire, and for entries that `getMaxAge` keeps longer than `maxAge`.
+
 Work in this release was contributed by @anonrig and @alanchan-io. Thank you for your contributions!
 
 ## 11.29.0
