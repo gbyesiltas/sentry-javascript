@@ -33,6 +33,8 @@ type AnthropicChannelContext = OrchestrionChannelContext & {
   _sentryOnSpanEnd?: (result: GenAiSpanResult<unknown>) => void;
 };
 
+type ThreadStreamChannelContext = OrchestrionChannelContext & { self?: ThreadStream };
+
 // `stream` determines how the span is ended
 const INSTRUMENTED_CHANNELS = /* @__PURE__ */ (() =>
   [
@@ -109,10 +111,10 @@ function instrumentAnthropic(options: AnthropicAiOptions): void {
     });
   // On `start`, because `_start()` sends the first request before it returns.
   diagnosticsChannel
-    .tracingChannel<OrchestrionChannelContext>(CHANNELS.ANTHROPIC_THREAD_STREAM)
+    .tracingChannel<ThreadStreamChannelContext>(CHANNELS.ANTHROPIC_THREAD_STREAM)
     .start.subscribe(message => {
-      const data = message as OrchestrionChannelContext;
-      const stream = data.self as ThreadStream | undefined;
+      const data = message as ThreadStreamChannelContext;
+      const stream = data.self;
       if (isMessageStream(stream) && stream.controller?.signal) {
         // `_start(create, params, options)`: each `create()` gets only the stream's own signal, which doesn't carry
         // the reason a caller's signal fired with.
