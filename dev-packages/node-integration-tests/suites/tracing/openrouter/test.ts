@@ -175,4 +175,33 @@ describe('OpenRouter integration', () => {
         .completed();
     });
   });
+
+  createEsmTests(
+    __dirname,
+    'scenario.mjs',
+    'instrument.mjs',
+    (createRunner, test) => {
+      test('creates chat spans on 0.11.2', async () => {
+        await createRunner()
+          .expect({
+            span: container => {
+              const spans = getOpenRouterSpans(container.items);
+
+              expect(getAttributeValues(spans['openai/gpt-4o-mini'])).toMatchObject({
+                [SENTRY_OP]: GEN_AI_CHAT,
+                [GEN_AI_RESPONSE_ID]: 'gen-openai-gpt-4o-mini',
+              });
+              expect(getAttributeValues(spans['openai/gpt-stream'])).toMatchObject({
+                [GEN_AI_RESPONSE_STREAMING]: true,
+                [GEN_AI_RESPONSE_ID]: 'gen-openai-gpt-stream',
+              });
+              expect(spans['error/model']?.status).toBe('error');
+            },
+          })
+          .start()
+          .completed();
+      });
+    },
+    { additionalDependencies: { '@openrouter/sdk': '0.11.2' } },
+  );
 });
