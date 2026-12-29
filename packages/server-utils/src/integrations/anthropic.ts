@@ -24,6 +24,11 @@ const INTEGRATION_NAME = 'Anthropic_AI' as const;
 
 // The recording decision is made once, when the span starts, in the caller's async context.
 type AnthropicChannelContext = OrchestrionChannelContext & {
+  arguments: [
+    params?: Record<string, unknown>,
+    requestOptions?: { headers?: unknown; signal?: AbortSignal },
+    ...rest: unknown[],
+  ];
   _sentryRecordOutputs?: boolean;
   _sentryOnSpanEnd?: (result: GenAiSpanResult<unknown>) => void;
 };
@@ -137,12 +142,12 @@ function createGenAiSpan(
   // create to avoid a duplicate span. Only the non-beta helper is on that channel, though:
   // `beta.messages.stream()` and the streaming tool runner send the same header with no span covering
   // them, so the header alone is not enough. Skip only while a stream-helper span of ours is active.
-  const requestOptions = args[1] as { headers?: unknown } | undefined;
+  const requestOptions = args[1];
   if (isStreamHelperRequest(requestOptions?.headers) && isInsideStreamHelperSpan()) {
     return undefined;
   }
 
-  const params = typeof args[0] === 'object' && args[0] !== null ? (args[0] as Record<string, unknown>) : undefined;
+  const params = typeof args[0] === 'object' && args[0] !== null ? args[0] : undefined;
 
   const call: AnthropicAiCallInfo = { operation, request: params };
   const { recordInputs, recordOutputs } = resolveGenAiCallRecording(options, call);
@@ -233,7 +238,7 @@ const threadStreams = new WeakMap<AbortSignal, { stream: ThreadStream; callerSig
  * retry a rejected call, so a failed call ends its own span and only the one that succeeds reads the stream.
  */
 function wrapThreadStreamRequest(span: Span, data: AnthropicChannelContext, end: (error?: unknown) => void): boolean {
-  const signal = (data.arguments[1] as { signal?: AbortSignal } | undefined)?.signal;
+  const signal = data.arguments[1]?.signal;
   const threadStream = signal && threadStreams.get(signal);
   const request = data.result as { _responseProps?: () => Promise<unknown> } | undefined;
   // A finished stream sends no more requests, so a later call with its signal is the caller's own.
