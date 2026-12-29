@@ -110,6 +110,7 @@ export const NO_AUTO_INSTRUMENTATION = [
   'suites/tracing/groq/v0/test.ts',
   'suites/tracing/hapi/test.ts',
   'suites/tracing/ioredis-dc/test.ts',
+  'suites/tracing/ioredis-errors/test.ts',
   'suites/tracing/kafkajs/test.ts',
   'suites/tracing/knex/**',
   'suites/tracing/koa/test.ts',
