@@ -1,4 +1,3 @@
-import { getCapturedScopesOnSpan, withScope } from '@sentry/core';
 import type { Span } from '@sentry/core';
 import { getToolCallKey } from '../core/streaming-tool-calls';
 import type { GenAiSpanResult } from '../core/span-hooks';
@@ -258,10 +257,7 @@ export function instrumentStream<T>(
         span.setStatus(getErrorStatus(abortSignal));
       }
       const allToolCalls = [...state.chatCompletionToolCalls.values(), ...state.responsesApiToolCalls];
-      // On Workers, a returned stream can end outside the request's async context, where there is no client.
-      withScope(getCapturedScopesOnSpan(span).scope, () =>
-        endStreamSpan(span, { ...state, toolCalls: allToolCalls }, recordOutputs, () => beforeSpanEnd?.(result)),
-      );
+      endStreamSpan(span, { ...state, toolCalls: allToolCalls }, recordOutputs, () => beforeSpanEnd?.(result));
     },
   );
 }
